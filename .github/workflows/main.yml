@@ -24,18 +24,35 @@ jobs:
       - name: Accept Android Licenses
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-      - name: Configure Dummy Signing in Gradle
+      - name: Bundle Prebuilt Native & QNN Libraries from alpha.8
+        run: |
+          mkdir -p /tmp/alpha8 app/src/main/jniLibs/arm64-v8a app/src/main/assets
+          curl -L -o /tmp/alpha8/release.apk "https://github.com"
+          unzip -q /tmp/alpha8/release.apk -d /tmp/alpha8/unpacked
+          cp -r /tmp/alpha8/unpacked/lib/arm64-v8a/* app/src/main/jniLibs/arm64-v8a/
+          if [ -d /tmp/alpha8/unpacked/assets/qnnlibs ]; then
+            cp -r /tmp/alpha8/unpacked/assets/qnnlibs app/src/main/assets/
+          fi
+          if [ -d /tmp/alpha8/unpacked/assets/ditlibs ]; then
+            cp -r /tmp/alpha8/unpacked/assets/ditlibs app/src/main/assets/
+          fi
+
+      - name: Override Signing Config Directly in Gradle
         run: |
           keytool -genkeypair -v -keystore app/keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias key0 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
-          if [ -f app/build.gradle.kts ]; then
-            sed -i 's/storePassword = .*/storePassword = "android"/g' app/build.gradle.kts
-            sed -i 's/keyPassword = .*/keyPassword = "android"/g' app/build.gradle.kts
-            sed -i 's/keyAlias = .*/keyAlias = "key0"/g' app/build.gradle.kts
-          elif [ -f app/build.gradle ]; then
-            sed -i 's/storePassword .*/storePassword "android"/g' app/build.gradle
-            sed -i 's/keyPassword .*/keyPassword "android"/g' app/build.gradle
-            sed -i 's/keyAlias .*/keyAlias "key0"/g' app/build.gradle
-          fi
+          cat << 'EOF' >> app/build.gradle.kts
+
+          android {
+              signingConfigs {
+                  getByName("release") {
+                      storeFile = file("keystore.jks")
+                      storePassword = "android"
+                      keyAlias = "key0"
+                      keyPassword = "android"
+                  }
+              }
+          }
+          EOF
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
