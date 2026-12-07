@@ -27,7 +27,7 @@ jobs:
       - name: Bundle Prebuilt Native & QNN Libraries from alpha.8
         run: |
           mkdir -p /tmp/alpha8 app/src/main/jniLibs/arm64-v8a app/src/main/assets
-          curl -L -o /tmp/alpha8/release.apk "https://github.com"
+          curl -L -o /tmp/alpha8/release.apk "https://github.com/xororz/local-dream/releases/download/v3.0.0-alpha.8/LocalDream_armv8a_3.0.0-alpha.8.apk"
           unzip -q /tmp/alpha8/release.apk -d /tmp/alpha8/unpacked
           cp -r /tmp/alpha8/unpacked/lib/arm64-v8a/* app/src/main/jniLibs/arm64-v8a/
           if [ -d /tmp/alpha8/unpacked/assets/qnnlibs ]; then
