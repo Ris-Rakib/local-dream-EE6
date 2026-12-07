@@ -24,35 +24,24 @@ jobs:
       - name: Accept Android Licenses
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-      - name: Generate Dummy Signing Keystore & Properties
+      - name: Configure Dummy Signing in Gradle
         run: |
           keytool -genkeypair -v -keystore app/keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias key0 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
-          cat << 'EOF' >> local.properties
-          storePassword=android
-          keyPassword=android
-          keyAlias=key0
-          KEYSTORE_PASSWORD=android
-          KEY_PASSWORD=android
-          KEY_ALIAS=key0
-          EOF
+          if [ -f app/build.gradle.kts ]; then
+            sed -i 's/storePassword = .*/storePassword = "android"/g' app/build.gradle.kts
+            sed -i 's/keyPassword = .*/keyPassword = "android"/g' app/build.gradle.kts
+            sed -i 's/keyAlias = .*/keyAlias = "key0"/g' app/build.gradle.kts
+          elif [ -f app/build.gradle ]; then
+            sed -i 's/storePassword .*/storePassword "android"/g' app/build.gradle
+            sed -i 's/keyPassword .*/keyPassword "android"/g' app/build.gradle
+            sed -i 's/keyAlias .*/keyAlias "key0"/g' app/build.gradle
+          fi
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
       - name: Build Debug APK
-        env:
-          KEYSTORE_PASSWORD: android
-          KEY_PASSWORD: android
-          KEY_ALIAS: key0
-          STORE_PASSWORD: android
-        run: |
-          ./gradlew assembleBasicDebug \
-            -PstorePassword=android \
-            -PkeyPassword=android \
-            -PkeyAlias=key0 \
-            -PKEYSTORE_PASSWORD=android \
-            -PKEY_PASSWORD=android \
-            -PKEY_ALIAS=key0
+        run: ./gradlew assembleBasicDebug
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
